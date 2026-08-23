@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SlideSafe — AI Landslide Early Warning System | North Eastern Region</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand">
+    <div class="logo">SS</div>
+    <div><b>SlideSafe</b><small>AI Early Warning · NER</small></div>
+  </div>
+  <nav class="nav">
+    <button class="active">⌂ <span>Dashboard</span></button>
+    <button onclick="document.getElementById('map').scrollIntoView({behavior:'smooth'})">◉ <span>Live Map</span></button>
+    <button onclick="openModal()">⚠ <span>Report Landslide</span></button>
+    <button onclick="showMyReports(); document.querySelector('.reports').scrollIntoView({behavior:'smooth'})">▤ <span>My Reports</span></button>
+    <button onclick="toast('No new critical alerts')">♢ <span>Alerts</span></button>
+    <button onclick="document.getElementById('sensors').scrollIntoView({behavior:'smooth'})">⌁ <span>IoT Sensors</span></button>
+    <button onclick="openAIModal()">✺ <span>AI Risk Engine</span></button>
+    <button onclick="openSatelliteModal()">🛰 <span>Satellite Change</span></button>
+    <button onclick="toggleAIChat(true)">💬 <span>Ask AI Assistant</span></button>
+    <button onclick="openAnalyticsModal()">▥ <span>Analytics</span></button>
+    <button onclick="toast('Authorities')">♟ <span>Authorities</span></button>
+    <button onclick="openSettingsModal()">⚙ <span>Settings</span></button>
+  </nav>
+  <div class="hero">
+    <b>Be a Hero!</b>
+    <p id="heroText">Report landslides and help SlideSafe AI keep the North East safe.</p>
+    <button onclick="openModal()">Report Now →</button>
+  </div>
+  <div class="contacts">
+    <b>Emergency Contacts</b>
+    <p>☎ National Emergency <strong>112</strong></p>
+    <p>☎ NDMA Disaster Helpline <strong>1078</strong></p>
+    <p>☎ NER State DM Cell <strong>1070</strong></p>
+  </div>
+</aside>
+
+<main>
+  <header class="top">
+    <div class="left">
+      <div class="pill dropdown" id="cityDropdown">
+        <div class="dropdown-trigger" onclick="toggleDropdown('cityMenu', event)">● &nbsp;<span id="cityLabel">Shillong, Meghalaya</span>　⌄</div>
+        <div class="dropdown-menu" id="cityMenu">
+          <button onclick="selectCity('Shillong, Meghalaya')">Shillong, Meghalaya</button>
+          <button onclick="selectCity('Guwahati, Assam')">Guwahati, Assam</button>
+          <button onclick="selectCity('Gangtok, Sikkim')">Gangtok, Sikkim</button>
+          <button onclick="selectCity('Itanagar, Arunachal Pradesh')">Itanagar, Arunachal Pradesh</button>
+          <button onclick="selectCity('Kohima, Nagaland')">Kohima, Nagaland</button>
+          <button onclick="selectCity('Imphal, Manipur')">Imphal, Manipur</button>
+          <button onclick="selectCity('Aizawl, Mizoram')">Aizawl, Mizoram</button>
+          <button onclick="selectCity('Agartala, Tripura')">Agartala, Tripura</button>
+        </div>
+      </div>
+      <div class="pill" id="weatherPill"><span id="weatherIcon">⛈️</span> <b id="weatherTemp">22°C</b>　<span id="weatherCond">Thunderstorms</span></div>
+    </div>
+    <div class="profile dropdown" id="profileDropdown">
+      <div class="dropdown-trigger" onclick="toggleDropdown('profileMenu', event)"><div class="avatar" id="profileAvatar">G</div><span id="profileName">Guest</span>　⌄</div>
+      <div class="dropdown-menu right" id="profileMenu">
+        <button onclick="openAuthModal()">Sign In</button>
+        <button onclick="toast('Opening settings')">Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="content">
+    <section class="stats">
+      <div class="card stat ai-stat" id="aiStatCard" onclick="openAIModal()"><div class="ico ai" id="aiIco">✺</div><div><small>AI Risk Level</small><strong id="aiRiskLevel">—</strong></div></div>
+      <div class="card stat ai-stat sat-stat" id="satStatCard" onclick="openSatelliteModal()"><div class="ico sat" id="satIco">🛰</div><div><small>Satellite Change</small><strong id="satChangeLabel">Tap to scan</strong></div></div>
+      <div class="card stat"><div class="ico red">▲</div><div><small>Active Hazards</small><strong id="active">—</strong></div></div>
+      <div class="card stat"><div class="ico orange">⚠</div><div><small>Moderate Alerts</small><strong>—</strong></div></div>
+      <div class="card stat"><div class="ico green">✓</div><div><small>Resolved</small><strong id="resolvedCount">—</strong></div></div>
+      <div class="card stat"><div class="ico purple">♟</div><div><small>Reports Today</small><strong id="count">—</strong></div></div>
+    </section>
+
+    <section class="grid">
+      <div>
+        <div class="card" id="map">
+          <div class="map-wrap">
+            <div id="realMap"></div>
+            <div class="map-status" id="mapStatus"></div>
+            <div class="map-toolbar">
+              <input id="search" class="search" placeholder="⌕ Search location...">
+            </div>
+            <div class="map-hazard-toggle">
+              <button class="pill btn" onclick="toggleHazards()">⚱ Hazards <span id="hazardState">On</span></button>
+            </div>
+            <div class="map-legend">
+              <i style="background:#ee4d55"></i>Severe
+              <i style="background:#f3a01b;margin:0 5px 0 12px"></i>Moderate
+              <i style="background:#25ad6a;margin:0 5px 0 12px"></i>Minor
+              <i style="background:#4169ee;margin:0 5px 0 12px"></i>You
+            </div>
+          </div>
+        </div>
+
+        <div class="card reports">
+          <header><h3>Recent Reports</h3><a onclick="toast('All reports')" style="color:#4d66df;cursor:pointer">View All</a></header>
+          <table>
+            <thead><tr><th>Location</th><th>Severity</th><th>Reported By</th><th>Time</th><th>Status</th><th id="reportsActionsHeader" style="display:none">Actions</th></tr></thead>
+            <tbody id="rows">
+              <tr><td colspan="5" style="color:#a0abbb">Loading reports…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card panel">
+          <h3>Nearest Hazards <span style="float:right;color:#4d66df;font-size:11px;cursor:pointer" onclick="document.getElementById('map').scrollIntoView({behavior:'smooth'})">View All</span></h3>
+          <div id="nearestHazards"><p style="color:#a0abbb;font-size:11px">Loading…</p></div>
+        </div>
+
+        <div class="card panel actions">
+          <h3>Quick Actions</h3>
+          <div>
+            <button class="action" style="background:#4d66df" onclick="openModal()">▣<br>Report Landslide</button>
+            <button class="action" style="background:#40ae73" onclick="locate()">⌾<br>Share Location</button>
+            <button class="action" style="background:#7655d5" onclick="openRouteModal()">⌁<br>Check My Route</button>
+            <button class="action" style="background:#ef9a20" onclick="toast('Emergency alert started')">SOS<br>Emergency Alert</button>
+          </div>
+        </div>
+
+        <div class="card panel sensors" id="sensors">
+          <h3>IoT Sensors <span style="float:right;color:#20a35f;font-size:11px" id="sensorLiveTag">Live Status</span></h3>
+          <div class="sensor" data-sensor="SLD01" onclick="showSensorDetail('SLD01')"><div class="signal">▥</div><div><b>Sensor - SLD01 (Umiam Lake Slope, Shillong)</b><small>Ground Movement: <strong class="lvl">2 mm/day</strong></small></div><span class="sig">85% ›</span></div>
+          <div class="sensor" data-sensor="SLD02" onclick="showSensorDetail('SLD02')"><div class="signal">▥</div><div><b>Sensor - SLD02 (NH-2 Cutting, Kohima)</b><small>Ground Movement: <strong class="lvl">6 mm/day</strong></small></div><span class="sig">72% ›</span></div>
+          <div class="sensor" data-sensor="SLD03" onclick="showSensorDetail('SLD03')"><div class="signal">▥</div><div><b>Sensor - SLD03 (Teesta Valley Slope, Gangtok)</b><small>Ground Movement: <strong class="lvl">1 mm/day</strong></small></div><span class="sig">91% ›</span></div>
+          <p style="text-align:center;color:#4d66df;font-size:11px;cursor:pointer" onclick="toast('All sensors are shown — no additional sensors deployed yet')">View All Sensors →</p>
+        </div>
+
+      </aside>
+    </section>
+  </div>
+
+  <footer>
+    <span>© 2026 SlideSafe</span>
+    <span>AI-Powered Early Warning for the North Eastern Region ♥</span>
+    <span><a onclick="toast('Privacy Policy — coming soon')">Privacy Policy</a>　•　<a onclick="toast('Terms of Service — coming soon')">Terms of Service</a>　•　<a onclick="toast('Opening Help')">Help</a></span>
+  </footer>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h2>Report Landslide</h2>
+    <p style="font-size:12px;color:#718096">Your report goes straight to the live map for everyone nearby.</p>
+    <label>Location</label>
+    <input id="loc" placeholder="e.g. Umiam Lake Road, Shillong">
+    <div class="pin-hint" id="pinBtn">📍 Pin exact spot on map</div>
+    <label>Severity</label>
+    <select id="sev">
+      <option value="red">Severe</option>
+      <option value="orange" selected>Moderate</option>
+      <option value="green">Minor</option>
+    </select>
+    <label>Description</label>
+    <textarea id="desc" placeholder="Describe the landslide or slope risk..."></textarea>
+    <div class="ai-suggest-row">
+      <button type="button" class="ai-suggest-btn" onclick="applyAISeverity()">✺ AI Suggest Severity</button>
+    </div>
+    <p class="ai-sev-badge" id="aiSevBadge" style="display:none"></p>
+    <label>Photo <span style="color:#a0abbb;font-weight:normal">(optional, max 5MB)</span></label>
+    <input type="file" id="photo" accept="image/*" capture="environment" onchange="handlePhotoSelected()">
+    <div class="photo-preview" id="photoPreview"></div>
+    <div class="btnrow">
+      <button onclick="closeModal()">Cancel</button>
+      <button class="submit" onclick="submitReport()">Submit Report</button>
+    </div>
+  </div>
+</div>
+
+<div class="auth-page" id="authModal">
+  <div class="auth-card">
+    <button class="auth-close" onclick="closeAuthModal()" aria-label="Close">✕</button>
+    <div class="auth-logo">SS</div>
+    <h1>Welcome to SlideSafe</h1>
+    <p class="auth-subtitle">Sign in to report landslides and track your submissions.</p>
+
+    <div id="authEmailStep">
+      <label class="auth-label">Email address</label>
+      <input id="authEmail" type="email" placeholder="you@example.com" class="auth-input" autocomplete="email">
+      <p id="authStatus" class="auth-status"></p>
+      <button class="auth-submit submit" onclick="sendCode()">Sign In</button>
+      <p class="auth-note">Demo mode — no email or password is actually sent.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="analyticsModal">
+  <div class="box wide">
+    <h2>Analytics</h2>
+    <p style="font-size:12px;color:#718096">A snapshot of hazard activity and sensor health.</p>
+    <div id="analyticsBody"></div>
+    <div class="btnrow"><button onclick="closeAnalyticsModal()">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="aiModal">
+  <div class="box wide">
+    <h2>✺ AI Landslide Risk Engine</h2>
+    <p style="font-size:12px;color:#718096">Live composite risk assessment for <b id="aiCityName">Shillong, Meghalaya</b> — combining rainfall intensity, soil saturation, IoT ground-movement readings and nearby hazard reports.</p>
+    <div id="aiBody"></div>
+    <div class="btnrow">
+      <button onclick="regenerateAIInsight()" id="aiRegenBtn">↻ Regenerate AI Insight</button>
+      <button onclick="closeAIModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="satelliteModal">
+  <div class="box wide">
+    <h2>🛰 Satellite Change Detection</h2>
+    <p style="font-size:12px;color:#718096">Real Sentinel-2 imagery comparing <b id="satCityName">Shillong, Meghalaya</b> before and after — flagging vegetation loss and bare-soil exposure, an early signal of slope failure.</p>
+    <div id="satBody"></div>
+    <div class="btnrow">
+      <button onclick="regenerateSatelliteScan()" id="satRegenBtn">↻ Re-scan</button>
+      <button onclick="closeSatelliteModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal">
+  <div class="box">
+    <h2>Settings</h2>
+    <p style="font-size:12px;color:#718096">Preferences are saved on this device.</p>
+
+    <label>Account</label>
+    <div id="settingsAccount" class="settings-account"></div>
+
+    <label class="switch-row"><span>Distance unit</span>
+      <select id="setUnit">
+        <option value="km">Kilometers</option>
+        <option value="mi">Miles</option>
+      </select>
+    </label>
+
+    <label class="switch-row"><span>Toast notifications</span>
+      <input type="checkbox" id="setNotify" checked>
+    </label>
+
+    <label class="switch-row"><span>Auto-refresh live reports</span>
+      <input type="checkbox" id="setAutoRefresh">
+    </label>
+
+    <label class="switch-row"><span>Show hazard layer on map by default</span>
+      <input type="checkbox" id="setHazardDefault" checked>
+    </label>
+
+    <div class="btnrow">
+      <button onclick="closeSettingsModal()">Cancel</button>
+      <button class="submit" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="routeModal">
+  <div class="box">
+    <h2>Check My Route</h2>
+    <p style="font-size:12px;color:#718096">We'll scan the straight-line path for nearby reported hazards.</p>
+    <label>From</label>
+    <input id="routeFrom" placeholder="e.g. Shillong, Meghalaya">
+    <div class="pin-hint" id="routeUseLocation">📍 Use my current location</div>
+    <label>To</label>
+    <input id="routeTo" placeholder="e.g. Kohima, Nagaland">
+    <div id="routeResult"></div>
+    <div class="btnrow">
+      <button onclick="closeRouteModal()">Cancel</button>
+      <button class="submit" onclick="checkMyRoute()">Check Route</button>
+    </div>
+  </div>
+</div>
+
+<button class="ai-chat-fab" id="aiChatFab" onclick="toggleAIChat()" aria-label="Ask SlideSafe AI">✺</button>
+
+<div class="ai-chat-panel" id="aiChatPanel">
+  <div class="ai-chat-head">
+    <div><b>✺ Ask SlideSafe AI</b><small>Grounded in your live risk data</small></div>
+    <button class="ai-chat-close" onclick="toggleAIChat(false)" aria-label="Close">✕</button>
+  </div>
+  <div class="ai-chat-body" id="aiChatBody">
+    <div class="ai-chat-msg assistant">
+      <p>Hi! I'm the SlideSafe AI assistant. Ask me about current risk, whether it's safe to travel, or what to do in an emergency.</p>
+    </div>
+  </div>
+  <div class="ai-chat-suggestions" id="aiChatSuggestions">
+    <button onclick="askSuggested('Is it safe to travel today?')">Safe to travel?</button>
+    <button onclick="askSuggested('What should I do in an emergency?')">Emergency steps</button>
+    <button onclick="askSuggested('What hazards are near me?')">Hazards near me</button>
+  </div>
+  <div class="ai-chat-input-row">
+    <input type="text" id="aiChatInput" placeholder="Ask a question…" onkeydown="if(event.key==='Enter')sendAIChat()">
+    <button onclick="sendAIChat()" id="aiChatSendBtn" aria-label="Send">➤</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+<script src="js/ai-chat.js"></script>
+<script src="js/satellite.js"></script>
+</body>
+</html>
